@@ -7,7 +7,6 @@ const app = express();
 app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json());
 
-
 //sign up: checks if email/username is in use, if not, adds info to database USERS
 app.post('/api/signup', async(req, res) => {
   const {username, email, password} = req.body;
