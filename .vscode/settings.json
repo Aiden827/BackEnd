@@ -1,3 +1,14 @@
 {
-    "sqltools.connections": []
+    "sqltools.connections": [
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 8503,
+            "driver": "PostgreSQL",
+            "name": "Capstone-Database",
+            "database": "Capstone-Database",
+            "username": "postgres"
+        }
+    ]
 }
