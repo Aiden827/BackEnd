@@ -40,8 +40,6 @@ router.post('/addFriend', authenticateToken, async(req, res) => {
 //get friend stats
 router.get('/friendStats', authenticateToken, async (req, res) => {
     const user_id = req.user.id;
-    console.log(req.user)
-    console.log(user_id)
     try {
         const results = await pool.query('SELECT * FROM "Friends" f JOIN "Stats" s ON f.friend_id = s.user_id WHERE f.user_id = $1', [user_id]);
         res.status(200).json(results.rows);

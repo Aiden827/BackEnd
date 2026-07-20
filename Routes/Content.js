@@ -110,6 +110,7 @@ router.get('/getReview', async (req, res) => {
     
         res.status(200).json(questions)
     } catch(err) {
+        console.log(err);
         res.status(500).json({ error: 'error occured when fetching review questions'})
     }
 })

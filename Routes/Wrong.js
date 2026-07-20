@@ -59,6 +59,7 @@ router.put('/increaseWrong', authenticateToken, async (req, res) => {
         let counter = await pool.query('UPDATE "UserWrong" SET counter = counter + 1 WHERE question_id = $1 AND user_id = $2', [question_id, user_id]);
         res.status(200).json({ message: 'success'});    
     } catch(err) {
+        console.error('Error increasing wrong counter:', err);
         res.status(500).json({ error: 'error appeared when updating UserWrong'})
     }
 })
