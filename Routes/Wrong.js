@@ -7,13 +7,13 @@ const router = express.Router();
 
 //adding questions to UserWrong table
 router.post('/addWrong', authenticateToken, async (req, res) => {
-    const { questionId } = req.body;
-    const userId = req.user.id;
+    const { questionId, topic } = req.body;
+    const userId = req.body;
     try {
         if (!userId || !questionId) {
             return res.status(400).json({ error: 'Valid user ID and question ID are required' });
         }
-        const result = await pool.query('INSERT INTO "UserWrong" (user_id, question_id) VALUES ($1, $2) RETURNING *', [userId, questionId]);
+        const result = await pool.query('INSERT INTO "UserWrong" (user_id, question_id, topic) VALUES ($1, $2, $3) RETURNING *', [userId, questionId, topic]);
         res.status(201).json(result.rows[0]);
     } catch (error) {
         console.error('Error adding wrong question:', error);
@@ -28,7 +28,7 @@ router.get('/recallWrong', authenticateToken, async (req, res) => {
         if (!userId) {
             return res.status(400).json({ error: 'Valid user ID is required' });
         }
-        const recalled = await pool.query('SELECT question_id FROM "UserWrong" WHERE user_id = $1', [userId]);
+        const recalled = await pool.query('SELECT question_id, topic, weight FROM "UserWrong" WHERE user_id = $1', [userId]);
         res.status(200).json(recalled.rows);
     } catch(err) {
         console.log(err);
@@ -53,10 +53,10 @@ router.put('/reduceWrong', authenticateToken, async (req, res) => {
 })
 
 router.put('/increaseWrong', authenticateToken, async (req, res) => {
-    const { question_id } = req.params.question_id;
+    const { question_id } = req.body;
     const user_id = req.user.id;
     try {
-        let counter = await pool.query('UPDATE "UserWrong" SET counter = counter + 1 WHERE question_id = $1 AND user_id = $2', [question_id, user_id]);
+        let counter = await pool.query('UPDATE "UserWrong" SET counter = counter + 1 WHERE question_id = $1 AND user_id = $2 RETURNING *', [question_id, user_id]);
         res.status(200).json({ message: 'success'});    
     } catch(err) {
         console.error('Error increasing wrong counter:', err);
