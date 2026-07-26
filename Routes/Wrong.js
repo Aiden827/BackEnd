@@ -8,7 +8,7 @@ const router = express.Router();
 //adding questions to UserWrong table
 router.post('/addWrong', authenticateToken, async (req, res) => {
     const { questionId, topic } = req.body;
-    const userId = req.body;
+    const userId = req.user.id;
     try {
         if (!userId || !questionId) {
             return res.status(400).json({ error: 'Valid user ID and question ID are required' });

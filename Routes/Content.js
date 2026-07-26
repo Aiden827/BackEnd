@@ -80,39 +80,115 @@ router.get('/getQuestions', async (req, res) => {
 
 /*fetches Review questions*/
 router.get('/getReview', async (req, res) => {
-    const selected = [].concat(req.query.lesson_ids); //specify "lesson_ids in frontend"
+    const selected = [].concat(req.query.lesson_ids);
     const limit = Number(req.query.limit) || 10;
-    const questions = [];
+    const userId = req.user.id;
     try {
-        if (!selected) {
+        if (!req.query.lesson_ids) {
             return res.status(400).json({ error: 'choose at least 1 lesson for review' });
         }
-        const weightResult = await pool.query('SELECT q.topic, SUM(uw.counter) as total_weight FROM "UserWrong" uw JOIN "Questions" q ON uw.question_id = q.question_id WHERE q.lesson_id = ANY($1::int[]) GROUP BY q.topic', [selected]);
-        //limit will be specified to be between 10-100
-        
-        const totalWeight = weightResult.rows.reduce((sum, w) => sum + w.total_weight,0);
+        const result = await pool.query(
+          `SELECT q.*, uw.counter
+           FROM "UserWrong" uw
+           JOIN "Questions" q ON uw.question_id = q.question_id
+           WHERE q.lesson_id = ANY($1::int[]) AND uw.user_id = $2
+           ORDER BY uw.counter DESC
+           LIMIT $3`,
+          [selected, userId, limit]
+        );
 
-        let allocated = 0
-        weightResult.rows.forEach(t => 
-            {t.count = Math.floor((t.total_weight/totalWeight) * limit);
-            allocated += t.count
-    });
+        if (result.rows.length === 0) {
+            return res.status(400).json({ error: 'no wrong-answer history found for selected lessons' });
+        }
 
-    let remainder = limit - allocated;
-    for (let i = 0; i < remainder; i++) {
-        weightResult.rows[i].count++
-    }
-    for (let i = 0; i < weightResult.rows.length; i++) {
-        const r = await pool.query('SELECT * FROM "Questions" WHERE topic = $1 ORDER BY RANDOM() LIMIT $2', [weightResult.rows[i].topic, weightResult.rows[i].count]);
-        questions.push(...r.rows);
-    }
-        
-    
-        res.status(200).json(questions)
+        res.status(200).json(result.rows);
     } catch(err) {
         console.log(err);
-        res.status(500).json({ error: 'error occured when fetching review questions'})
+        res.status(500).json({ error: 'error occurred when fetching review questions' });
     }
-})
+});
 
-export default router
+
+// Lesson completion — just acknowledges, no accuracy computation
+router.post('/submitLessonResults', async (req, res) => {
+    const { lessonId, results } = req.body;
+    const userId = req.user.id;
+    try {
+        const questionIds = results.map(r => r.questionId);
+
+        const wrongRows = await pool.query(
+          'SELECT question_id FROM "UserWrong" WHERE user_id = $1 AND question_id = ANY($2::int[])',
+          [userId, questionIds]
+        );
+        const wrongSet = new Set(wrongRows.rows.map(r => r.question_id));
+
+        const topicMap = {};
+        for (const r of results) {
+            if (!topicMap[r.topic]) {
+                topicMap[r.topic] = { topic: r.topic, correct: 0, total: 0 };
+            }
+            topicMap[r.topic].total += 1;
+            if (!wrongSet.has(r.questionId)) {
+                topicMap[r.topic].correct += 1;
+            }
+        }
+
+        const rankedTopics = Object.values(topicMap)
+            .map(t => ({ topic: t.topic, accuracy: t.correct / t.total })) // accuracy computed only to sort
+            .sort((a, b) => b.accuracy - a.accuracy)
+            .map(t => t.topic); // then stripped down to just topic names, in rank order
+
+        res.status(200).json({
+            message: 'lesson completed',
+            rankedTopics
+        });
+    } catch (err) {
+        console.error('Error submitting lesson results:', err);
+        res.status(500).json({ error: 'could not submit lesson results' });
+    }
+});
+
+// Review completion — compiles topic accuracy breakdown
+router.post('/submitReviewResults', async (req, res) => {
+    const { results } = req.body;
+    const userId = req.user.id;
+    try {
+        const questionIds = results.map(r => r.questionId);
+
+        const wrongRows = await pool.query(
+          'SELECT question_id FROM "UserWrong" WHERE user_id = $1 AND question_id = ANY($2::int[])',
+          [userId, questionIds]
+        );
+        const wrongSet = new Set(wrongRows.rows.map(r => r.question_id));
+
+        const topicMap = {};
+        for (const r of results) {
+            if (!topicMap[r.topic]) {
+                topicMap[r.topic] = { topic: r.topic, correct: 0, total: 0 };
+            }
+            topicMap[r.topic].total += 1;
+            if (!wrongSet.has(r.questionId)) {
+                topicMap[r.topic].correct += 1;
+            }
+        }
+
+        const topicBreakdown = Object.values(topicMap)
+            .map(t => ({ ...t, accuracy: t.correct / t.total }))
+            .sort((a, b) => b.accuracy - a.accuracy);
+
+        const overallCorrect = topicBreakdown.reduce((sum, t) => sum + t.correct, 0);
+        const overallTotal = topicBreakdown.reduce((sum, t) => sum + t.total, 0);
+
+        res.status(200).json({
+            overallAccuracy: overallCorrect / overallTotal,
+            bestTopic: topicBreakdown[0]?.topic ?? null,
+            worstTopic: topicBreakdown[topicBreakdown.length - 1]?.topic ?? null,
+            topicBreakdown
+        });
+    } catch (err) {
+        console.error('Error submitting review results:', err);
+        res.status(500).json({ error: 'could not submit review results' });
+    }
+});
+
+export default router;

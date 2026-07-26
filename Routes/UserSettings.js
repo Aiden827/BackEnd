@@ -12,7 +12,7 @@ router.get('/recallSettings', authenticateToken, async(req, res) => {
             return res.status(400).json({ error: 'Valid user ID is required' });
         }
         const settings = await pool.query('SELECT notifications, streakreminder FROM "UserSettings" WHERE user_id = $1', [user_id]);
-        res.status(200).json(settings.rows);
+        res.status(200).json(settings.rows[0]);
     } catch(err) {
         console.log(err);
         res.status(500).json({ error: 'Error occurred while fetching settings' });
