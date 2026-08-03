@@ -47,11 +47,16 @@ router.get('/getQuestions', async (req, res) => {
         const topics = [];
         for (let i = 1; i <= 5; i++) {
             const name = practice[`topic${i}_name`];
-            const weight = practice[`topic${i}_weight`];
+            const weight = Number(practice[`topic${i}_weight`]);
             if (name && weight) {
                 topics.push({ name, weight });
             }
         }
+
+        if (topics.length === 0) {
+            return res.status(400).json({ error: 'no topics configured for this lesson' });
+        }
+
         const totalWeight = topics.reduce((sum, t) => sum + t.weight, 0);
 
         let allocated = 0;
