@@ -116,7 +116,7 @@ router.get('/getReview', async (req, res) => {
 
 // Lesson completion — just acknowledges, no accuracy computation
 router.post('/submitLessonResults', async (req, res) => {
-    const { lessonId, results } = req.body;
+    const { lesson_id, results } = req.body;
     const userId = req.user.id;
     try {
         const questionIds = results.map(r => r.questionId);
