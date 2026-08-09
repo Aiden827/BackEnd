@@ -26,7 +26,7 @@ router.post('/signup', async(req, res) => {
     await pool.query('INSERT INTO "UserSettings" (user_id) VALUES ($1)', [user_id]);
     await pool.query('INSERT INTO "Stats" (user_id) VALUES ($1)', [user_id]);
 
-    const token = jwt.sign({id: user_id, username: inputName, email }, process.env.JWT_SECRET, {expiresIn: '3d' });
+    const token = jwt.sign({id: user_id, username: inputName, email }, process.env.JWT_SECRET, {expiresIn: '7d' });
     console.log(token)
     res.status(201).json({ message: 'User created successfully' });
   } catch(err) {
