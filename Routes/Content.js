@@ -87,7 +87,7 @@ router.get('/getQuestions', async (req, res) => {
 router.get('/getReview', async (req, res) => {
     const selected = [].concat(req.query.lesson_ids);
     const limit = Number(req.query.limit) || 10;
-    const userId = req.user.id;
+
     try {
         if (!req.query.lesson_ids) {
             return res.status(400).json({ error: 'choose at least 1 lesson for review' });
