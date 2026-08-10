@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import pool from '../db.js'
+import authenticateToken from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -84,20 +85,22 @@ router.get('/getQuestions', async (req, res) => {
 })
 
 /*fetches Review questions*/
-router.get('/getReview', async (req, res) => {
-    const selected = [].concat(req.query.lesson_ids);
+router.get('/getReview', authenticateToken, async (req, res) => {
+    const userId = req.user.id;
     const limit = Number(req.query.limit) || 10;
 
     try {
         if (!req.query.lesson_ids) {
             return res.status(400).json({ error: 'choose at least 1 lesson for review' });
         }
+        const selected = [].concat(req.query.lesson_ids).map(Number);
+
         const result = await pool.query(
-          `SELECT q.*, uw.counter
+          `SELECT q.*, uw.weight
            FROM "UserWrong" uw
            JOIN "Questions" q ON uw.question_id = q.question_id
            WHERE q.lesson_id = ANY($1::int[]) AND uw.user_id = $2
-           ORDER BY uw.counter DESC
+           ORDER BY uw.weight DESC
            LIMIT $3`,
           [selected, userId, limit]
         );

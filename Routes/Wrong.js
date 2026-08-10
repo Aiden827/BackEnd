@@ -36,32 +36,56 @@ router.get('/recallWrong', authenticateToken, async (req, res) => {
     }
 });
 
-router.put('/reduceWrong', authenticateToken, async (req, res) => {
-    const { question_id } = req.params.question_id;
-    const user_id  = req.user.id;
-    try {
-        let counter = await pool.query('SELECT counter FROM "UserWrong" WHERE question_id = $1 AND user_id = $2', [question_id, user_id]); 
-        if (counter.rows[0].counter <= 0.5) {
-            await pool.query('DELETE FROM "UserWrong" WHERE question_id = $1 AND user_id = $2', [question_id, user_id]);
-        } else {
-            await pool.query('UPDATE "UserWrong" SET counter = counter - 0.5 WHERE question_id = $1 AND user_id = $2', [question_id, user_id]);
-        }
-        res.status(200).json({ message: 'success'});
-    } catch(err) {
-        res.status(500).json({ error: 'error appeared when updating UserWrong'})
-    }
-})
-
-router.put('/increaseWrong', authenticateToken, async (req, res) => {
-    const { question_id } = req.body;
+router.put('/reduceWrong/:question_id', authenticateToken, async (req, res) => {
+    const { question_id } = req.params;
     const user_id = req.user.id;
     try {
-        let counter = await pool.query('UPDATE "UserWrong" SET counter = counter + 1 WHERE question_id = $1 AND user_id = $2 RETURNING *', [question_id, user_id]);
-        res.status(200).json({ message: 'success'});    
+        const weight = await pool.query(
+          'SELECT weight FROM "UserWrong" WHERE question_id = $1 AND user_id = $2',
+          [question_id, user_id]
+        );
+
+        if (!weight.rows.length) {
+            return res.status(200).json({ message: 'no wrong-answer record for this question' });
+        }
+
+        if (weight.rows[0].weight < 1) {
+            await pool.query(
+              'DELETE FROM "UserWrong" WHERE question_id = $1 AND user_id = $2',
+              [question_id, user_id]
+            );
+        } else {
+            await pool.query(
+              'UPDATE "UserWrong" SET weight = weight - 1 WHERE question_id = $1 AND user_id = $2',
+              [question_id, user_id]
+            );
+        }
+
+        res.status(200).json({ message: 'success' });
+    } catch(err) {
+        console.error('Error reducing wrong counter:', err);
+        res.status(500).json({ error: 'error appeared when updating UserWrong' });
+    }
+});
+
+router.put('/increaseWrong/:question_id', authenticateToken, async (req, res) => {
+    const { question_id } = req.params;
+    const user_id = req.user.id;
+    try {
+        const result = await pool.query(
+          'UPDATE "UserWrong" SET weight = weight + 1 WHERE question_id = $1 AND user_id = $2 RETURNING *',
+          [question_id, user_id]
+        );
+
+        if (!result.rows.length) {
+            return res.status(404).json({ error: 'no wrong-answer record found for this question' });
+        }
+
+        res.status(200).json(result.rows[0]);
     } catch(err) {
         console.error('Error increasing wrong counter:', err);
-        res.status(500).json({ error: 'error appeared when updating UserWrong'})
+        res.status(500).json({ error: 'error appeared when updating UserWrong' });
     }
-})
+});
 
 export default router;
