@@ -17,6 +17,9 @@ router.post('/signup', async(req, res) => {
     if (userCheck.rows.length > 0) {
       return res.status(400).json({ error: 'Email or username already in use' });
     }
+    if (!userCheck.rows[0].email.includes('@') || !userCheck.rows[0].email.includes('.')) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
 
     const hashedPassword = await bcrypt.hash(inputPassword, 10);
     await pool.query('INSERT INTO "Users" (email, username, password) VALUES ($1, $2, $3)', [email, inputName, hashedPassword]);
