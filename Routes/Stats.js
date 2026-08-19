@@ -35,5 +35,35 @@ router.put('/updateStats', authenticateToken, async(req, res) => {
     }
 });
 
+router.post('/completeQuestion', authenticateToken, async (req, res) => {
+  const user_id = req.user.id;
+  const { secondsSpent } = req.body; // from frontend timing capture
+
+  try {
+    const minutesSpent = secondsSpent / 60; // or round, depending on precision you want
+
+    const { rows } = await pool.query(
+      `UPDATE "Stats"
+        SET 
+            minutestoday = CASE
+            WHEN currentdate = CURRENT_DATE THEN minutestoday + $1
+            ELSE $1
+        END,
+        currentdate = CURRENT_DATE,
+        questionsdone = questionsdone + 1
+        WHERE user_id = $2
+       RETURNING minutestoday, questionsdone`,
+      [minutesSpent, user_id]
+    );
+
+    res.json(rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to update stats' });
+  }
+});
+
 export default router;
 //DONE!
+
+// routes/completeQuestion.js

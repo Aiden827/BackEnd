@@ -118,7 +118,7 @@ router.get('/getReview', authenticateToken, async (req, res) => {
 
 
 // Lesson completion — just acknowledges, no accuracy computation
-router.post('/submitLessonResults', async (req, res) => {
+router.post('/submitLessonResults', authenticateToken, async (req, res) => {
     const { lesson_id, results } = req.body;
     const userId = req.user.id;
     try {
@@ -142,9 +142,22 @@ router.post('/submitLessonResults', async (req, res) => {
         }
 
         const rankedTopics = Object.values(topicMap)
-            .map(t => ({ topic: t.topic, accuracy: t.correct / t.total })) // accuracy computed only to sort
+            .map(t => ({ topic: t.topic, accuracy: t.correct / t.total }))
             .sort((a, b) => b.accuracy - a.accuracy)
-            .map(t => t.topic); // then stripped down to just topic names, in rank order
+            .map(t => t.topic);
+
+        await pool.query(
+          `UPDATE "Stats"
+           SET
+             daysstreak = CASE
+               WHEN mostrecent = CURRENT_DATE THEN daysstreak
+               WHEN mostrecent = CURRENT_DATE - INTERVAL '1 day' THEN daysstreak + 1
+               ELSE 1
+             END,
+             mostrecent = CURRENT_DATE
+           WHERE user_id = $1`,
+          [userId]
+        );
 
         res.status(200).json({
             message: 'lesson completed',
@@ -157,7 +170,7 @@ router.post('/submitLessonResults', async (req, res) => {
 });
 
 // Review completion — compiles topic accuracy breakdown
-router.post('/submitReviewResults', async (req, res) => {
+router.post('/submitReviewResults', authenticateToken, async (req, res) => {
     const { results } = req.body;
     const userId = req.user.id;
     try {
@@ -186,6 +199,19 @@ router.post('/submitReviewResults', async (req, res) => {
 
         const overallCorrect = topicBreakdown.reduce((sum, t) => sum + t.correct, 0);
         const overallTotal = topicBreakdown.reduce((sum, t) => sum + t.total, 0);
+
+        await pool.query(
+          `UPDATE "Stats"
+           SET
+             daysstreak = CASE
+               WHEN mostrecent = CURRENT_DATE THEN daysstreak
+               WHEN mostrecent = CURRENT_DATE - INTERVAL '1 day' THEN daysstreak + 1
+               ELSE 1
+             END,
+             mostrecent = CURRENT_DATE
+           WHERE user_id = $1`,
+          [userId]
+        );
 
         res.status(200).json({
             overallAccuracy: overallCorrect / overallTotal,
