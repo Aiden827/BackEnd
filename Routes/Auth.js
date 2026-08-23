@@ -10,7 +10,7 @@ const router = express.Router();
 router.post('/signup', async(req, res) => {
   const {email, inputName, inputPassword} = req.body;
   try {
-    if (!email || !inputName || !inputPassword) {
+    if (!email.includes('@') || !email.includes('.')) {
       return res.status(400).json({ error: 'All fields are required' });
     }
     const userCheck = await pool.query('SELECT * FROM "Users" WHERE email = $1 OR username = $2', [email, inputName]);

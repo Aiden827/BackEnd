@@ -13,6 +13,7 @@ router.get('/recallGoals', authenticateToken, async(req, res) => {
         if (!user_id) {
             return res.status(400).json({ error: 'Valid user ID is required' });
         }
+        await pool.query('SELECT check_and_reset_daily($1)', [user_id]);
         const goals = await pool.query('SELECT * FROM "Goals" WHERE user_id = $1 AND active = true', [user_id]);
         res.status(200).json(goals.rows);
     } catch(err) {
