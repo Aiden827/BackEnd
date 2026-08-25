@@ -21,13 +21,13 @@ router.get('/recallStats', authenticateToken, async(req, res) => {
 
 /* Update user stats in database Stats using User_id. */
 router.put('/updateStats', authenticateToken, async(req, res) => {
-    const { questionsdone, current_lesson_id, minutestoday, daysstreak} = req.body;
+    const { questionsdone, current_lesson_id, minutestoday } = req.body;
     const user_id  = req.user.id;
     try {
         if (!user_id) {
             return res.status(400).json({ error: 'Valid user ID is required' });
         }
-        await pool.query('UPDATE "Stats" SET questionsdone = COALESCE($1, questionsdone), current_lesson_id = COALESCE($2, current_lesson_id), minutestoday = COALESCE($3, minutestoday), daysstreak = COALESCE($4, daysstreak) WHERE user_id = $5', [questionsdone ?? null, current_lesson_id ?? null, minutestoday ?? null, daysstreak ?? null, user_id]  );
+        await pool.query('UPDATE "Stats" SET questionsdone = COALESCE($1, questionsdone), current_lesson_id = COALESCE($2, current_lesson_id), minutestoday = COALESCE($3, minutestoday) WHERE user_id = $4', [questionsdone ?? null, current_lesson_id ?? null, minutestoday ?? null, user_id]  );
         res.status(200).json({ message: 'Stats updated successfully' });
     } catch(err) {
         console.log(err);
