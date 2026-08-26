@@ -11,7 +11,7 @@ router.get('/recallStats', authenticateToken, async(req, res) => {
         if (!user_id) {
             return res.status(400).json({ error: 'Valid user ID is required' });
         }
-        const stats = await pool.query('SELECT s.questionsdone, s.current_lesson_id, s.minutestoday, s.daysstreak, l.lessontitle FROM "Stats" s JOIN "Lessons" l ON s.current_lesson_id = l.lesson_id WHERE user_id = $1', [user_id]);
+        const stats = await pool.query('SELECT s.questionsdone, s.lessonanchor, s.current_lesson_id, s.minutestoday, s.daysstreak, l.lessontitle FROM "Stats" s JOIN "Lessons" l ON s.current_lesson_id = l.lesson_id WHERE user_id = $1', [user_id]);
         res.status(200).json(stats.rows);
     } catch(err) {
         console.log(err);
