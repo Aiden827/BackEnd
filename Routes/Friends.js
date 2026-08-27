@@ -71,9 +71,11 @@ router.post('/sendFriendRequest', authenticateToken, async(req, res) => {
     }
 });
 
-/* Accepts or rejects a pending friend request via its notif */
+/* Accepts or rejects a pending friend request via its notif.
+Marks the notif's type as friend_request_accepted/rejected so the
+frontend can persist the resolved state across reloads (not just in memory). */
 router.post('/respondFriendRequest', authenticateToken, async(req, res) => {
-    const { notif_id, action } = req.body;
+    const { notif_id, action } = req.body; // 'accept' | 'reject'
     const user_id = req.user.id; // recipient
     try {
         if (!notif_id || !['accept', 'reject'].includes(action)) {
@@ -101,7 +103,12 @@ router.post('/respondFriendRequest', authenticateToken, async(req, res) => {
             await pool.query('DELETE FROM "Friends" WHERE user_id = $1 AND friend_id = $2 AND status = $3', [sender_id, user_id, 'pending']);
         }
 
-        await pool.query('UPDATE "notifs" SET "isRead" = NOW() WHERE notif_id = $1', [notif_id]);
+        const resolvedType = action === 'accept' ? 'friend_request_accepted' : 'friend_request_rejected';
+        await pool.query(
+            'UPDATE "notifs" SET "isRead" = NOW(), type = $1 WHERE notif_id = $2',
+            [resolvedType, notif_id]
+        );
+
         res.status(200).json({ message: `Friend request ${action}ed` });
     } catch (err) {
         console.log(err);

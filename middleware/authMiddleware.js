@@ -16,6 +16,10 @@ const authenticateToken = (req, res, next) => {
         req.user = user;
         next();
     });
+
+    if (!process.env.JWT_SECRET) {
+        throw new Error('JWT_SECRET is not set in environment variables');
+    }
 };
 
 export default authenticateToken;

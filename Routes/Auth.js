@@ -11,14 +11,14 @@ router.post('/signup', async(req, res) => {
   const {email, inputName, inputPassword} = req.body;
   try {
     if (!email.includes('@') || !email.includes('.')) {
-      return res.status(400).json({ error: 'All fields are required' });
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
+    if ( !inputName || !inputPassword) {
+      return res.status(400).json({ error: 'All fields are required' });  
     }
     const userCheck = await pool.query('SELECT * FROM "Users" WHERE email = $1 OR username = $2', [email, inputName]);
     if (userCheck.rows.length > 0) {
       return res.status(400).json({ error: 'Email or username already in use' });
-    }
-    if (!userCheck.rows[0].email.includes('@') || !userCheck.rows[0].email.includes('.')) {
-      return res.status(400).json({ error: 'Invalid email format' });
     }
 
     const hashedPassword = await bcrypt.hash(inputPassword, 10);
