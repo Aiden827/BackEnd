@@ -12,6 +12,7 @@ router.get('/recallNotifs', authenticateToken, async(req, res) => {
             return res.status(400).json({ error: 'Valid user ID is required' });
         }
         const notifs = await pool.query('SELECT * FROM "notifs" WHERE user_id = $1 ORDER BY created_at DESC', [user_id]);
+        console.log('Notifications retrieved:', notifs.rows);
         res.status(200).json(notifs.rows);
     } catch(err) {
         console.log(err);
@@ -22,9 +23,14 @@ router.get('/recallNotifs', authenticateToken, async(req, res) => {
 router.put('/updateNotifs', authenticateToken, async(req, res) => {
     const { notif_id } = req.body;
     const user_id = req.user.id;
-
     try {
-        const result = await pool.query('UPDATE "notifs" SET "isRead" = NOW() WHERE notif_id = $1 AND user_id = $2 RETURNING *', [notif_id, user_id]);
+        if (!notif_id) {
+            return res.status(400).json({ error: 'Valid notif_id is required' });
+        }
+        const result = await pool.query('UPDATE "notifs" SET "isRead" = true WHERE notif_id = $1 AND user_id = $2 RETURNING *', [notif_id, user_id]);
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Notification not found' });
+        }
         res.status(200).json(result.rows[0]);
     } catch(err) {
         console.log(err);

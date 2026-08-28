@@ -99,13 +99,14 @@ router.post('/respondFriendRequest', authenticateToken, async(req, res) => {
             } else {
                 await pool.query('INSERT INTO "Friends" (user_id, friend_id, status) VALUES ($1, $2, $3)', [user_id, sender_id, 'accepted']);
             }
+            await pool.query('UPDATE "notifs" SET "isRead" = true WHERE notif_id = $1', [notif_id]);
         } else {
             await pool.query('DELETE FROM "Friends" WHERE user_id = $1 AND friend_id = $2 AND status = $3', [sender_id, user_id, 'pending']);
         }
 
         const resolvedType = action === 'accept' ? 'friend_request_accepted' : 'friend_request_rejected';
         await pool.query(
-            'UPDATE "notifs" SET "isRead" = NOW(), type = $1 WHERE notif_id = $2',
+            'UPDATE "notifs" SET "isRead" = true, type = $1 WHERE notif_id = $2',
             [resolvedType, notif_id]
         );
 
