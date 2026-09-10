@@ -12,7 +12,10 @@ import notifRoutes from './Routes/notifs.js'
 
 
 const app = express();
-app.use(cors({ origin: ['https://marg1nal.netlify.app', 'http://localhost:5173'] }));
+app.use(cors({
+    origin: ['https://marg1nal.netlify.app', 'http://localhost:5173'],
+    credentials: true
+}));
 app.use(express.json());
 
 app.use('/test', (req, res) => {
